@@ -1,0 +1,197 @@
+"use client";
+
+import { useState } from "react";
+import type { ChangeEvent, FormEvent } from "react";
+import { Code, Lightbulb, Loader2 } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Label } from "@/components/ui/label";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { useToast } from "@/hooks/use-toast";
+
+import { explainCode, type ExplainCodeOutput } from "@/ai/flows/explain-code";
+import { suggestProblemApproaches, type SuggestProblemApproachesOutput } from "@/ai/flows/suggest-problem-approaches";
+
+type Mode = "explain" | "approach";
+
+type AIResponse = ExplainCodeOutput | SuggestProblemApproachesOutput | null;
+
+export function CodeAlchemistClient() {
+  const [mode, setMode] = useState<Mode>("explain");
+  const [inputValue, setInputValue] = useState<string>("");
+  const [response, setResponse] = useState<AIResponse>(null);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const { toast } = useToast();
+
+  const handleModeChange = (newMode: Mode) => {
+    setMode(newMode);
+    setInputValue("");
+    setResponse(null);
+  };
+
+  const handleInputChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
+    setInputValue(e.target.value);
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!inputValue.trim()) {
+      toast({
+        title: "Input Error",
+        description: "Input cannot be empty.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsLoading(true);
+    setResponse(null);
+
+    try {
+      if (mode === "explain") {
+        const res = await explainCode({ code: inputValue });
+        setResponse(res);
+      } else {
+        const res = await suggestProblemApproaches({ problemDescription: inputValue });
+        if (res.approaches.length === 0) {
+            toast({
+                title: "No suggestions found",
+                description: "The AI could not find any specific approaches. Try rephrasing your problem.",
+            });
+        }
+        setResponse(res);
+      }
+    } catch (err) {
+      console.error(err);
+      toast({
+        title: "An Error Occurred",
+        description: "An unexpected error occurred. Please try again later.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const renderResponse = () => {
+    if (!response) return null;
+
+    if (mode === "explain" && "explanation" in response) {
+      return (
+        <Card className="mt-6 bg-background/50 shadow-inner">
+          <CardHeader>
+            <CardTitle className="font-headline text-xl flex items-center gap-2">
+              <Code className="w-5 h-5" /> Code Explanation
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4 text-base font-body text-foreground/90 whitespace-pre-wrap">
+              {response.explanation}
+            </div>
+          </CardContent>
+        </Card>
+      );
+    }
+
+    if (mode === "approach" && "approaches" in response && response.approaches.length > 0) {
+      return (
+        <Card className="mt-6 bg-background/50 shadow-inner">
+          <CardHeader>
+            <CardTitle className="font-headline text-xl flex items-center gap-2">
+              <Lightbulb className="w-5 h-5" /> Suggested Approaches
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Accordion type="single" collapsible className="w-full">
+              {response.approaches.map((approach, index) => (
+                <AccordionItem value={`item-${index}`} key={index}>
+                  <AccordionTrigger className="font-headline text-lg text-left hover:no-underline">{approach.approachName}</AccordionTrigger>
+                  <AccordionContent className="text-base font-body text-foreground/90 whitespace-pre-wrap">
+                    {approach.explanation}
+                  </AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+          </CardContent>
+        </Card>
+      );
+    }
+
+    return null;
+  };
+
+  return (
+    <div className="min-h-screen w-full bg-background flex items-center justify-center p-4 selection:bg-primary/20">
+      <Card className="w-full max-w-3xl shadow-2xl shadow-primary/10 border-primary/20">
+        <CardHeader className="text-center">
+          <div className="flex justify-center items-center gap-4">
+             <svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" className="text-primary">
+                <path d="M18 40.9999H30" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M24 33.9999V40.9999" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M18.8572 19.5428L16 11.7142L24 4L32 11.7142L29.1429 19.5428" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M24 34C29.5228 34 34 29.5228 34 24C34 18.4772 29.5228 14 24 14C18.4772 14 14 18.4772 14 24C14 29.5228 18.4772 34 24 34Z" stroke="currentColor" strokeWidth="4" strokeLinejoin="round"/>
+            </svg>
+            <CardTitle className="font-headline text-5xl tracking-tighter">Code Alchemist</CardTitle>
+          </div>
+          <CardDescription className="font-body text-lg text-foreground/70 pt-2">Your AI-powered coding assistant</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit} className="transition-all duration-300">
+            <div className="space-y-6">
+              <div>
+                <Label className="font-headline text-base mb-3 block">Choose a mode:</Label>
+                <RadioGroup
+                  value={mode}
+                  onValueChange={(value: Mode) => handleModeChange(value)}
+                  className="flex items-center gap-6"
+                >
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="explain" id="r1" />
+                    <Label htmlFor="r1" className="font-body text-base flex items-center gap-2 cursor-pointer"><Code className="w-4 h-4 text-primary"/>Explain Code</Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="approach" id="r2" />
+                    <Label htmlFor="r2" className="font-body text-base flex items-center gap-2 cursor-pointer"><Lightbulb className="w-4 h-4 text-primary"/>Suggest Approaches</Label>
+                  </div>
+                </RadioGroup>
+              </div>
+
+              <div className="relative">
+                <Label htmlFor="input-area" className="font-headline text-base mb-2 block">
+                  {mode === 'explain' ? 'Enter code snippet below' : 'Describe your programming problem'}
+                </Label>
+                <Textarea
+                  id="input-area"
+                  placeholder={mode === 'explain' ? `function helloWorld() {\n  console.log("Hello, World!");\n}` : "e.g., How to sort an array of objects by a specific property in JavaScript?"}
+                  value={inputValue}
+                  onChange={handleInputChange}
+                  className="min-h-[200px] font-code text-sm"
+                  rows={10}
+                />
+              </div>
+              
+              <Button type="submit" disabled={isLoading} size="lg" className="w-full font-headline text-lg">
+                {isLoading ? (
+                  <>
+                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    Analyzing...
+                  </>
+                ) : (
+                  'Conjure Solution'
+                )}
+              </Button>
+            </div>
+          </form>
+          
+          <div className="mt-4 animate-in fade-in duration-500">
+            {renderResponse()}
+          </div>
+
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

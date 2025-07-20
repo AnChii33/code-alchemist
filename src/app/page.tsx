@@ -1,3 +1,9 @@
+import { CodeAlchemistClient } from './code-alchemist-client';
+
 export default function Home() {
-  return <></>;
+  return (
+    <main>
+      <CodeAlchemistClient />
+    </main>
+  );
 }
