@@ -11,6 +11,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useToast } from "@/hooks/use-toast";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 import { explainCode, type ExplainCodeOutput } from "@/ai/flows/explain-code";
 import { suggestProblemApproaches, type SuggestProblemApproachesOutput } from "@/ai/flows/suggest-problem-approaches";
@@ -19,8 +20,25 @@ type Mode = "explain" | "approach";
 
 type AIResponse = ExplainCodeOutput | SuggestProblemApproachesOutput | null;
 
+const languages = [
+  { value: "javascript", label: "JavaScript" },
+  { value: "python", label: "Python" },
+  { value: "java", label: "Java" },
+  { value: "c", label: "C" },
+  { value: "cpp", label: "C++" },
+  { value: "csharp", label: "C#" },
+  { value: "typescript", label: "TypeScript" },
+  { value: "go", label: "Go" },
+  { value: "rust", label: "Rust" },
+  { value: "swift", label: "Swift" },
+  { value: "kotlin", label: "Kotlin" },
+  { value: "php", label: "PHP" },
+  { value: "other", label: "Other" },
+];
+
 export function CodeAlchemistClient() {
   const [mode, setMode] = useState<Mode>("explain");
+  const [language, setLanguage] = useState<string>(languages[0].value);
   const [inputValue, setInputValue] = useState<string>("");
   const [response, setResponse] = useState<AIResponse>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -52,7 +70,7 @@ export function CodeAlchemistClient() {
 
     try {
       if (mode === "explain") {
-        const res = await explainCode({ code: inputValue });
+        const res = await explainCode({ code: inputValue, language });
         setResponse(res);
       } else {
         const res = await suggestProblemApproaches({ problemDescription: inputValue });
@@ -158,6 +176,24 @@ export function CodeAlchemistClient() {
                   </div>
                 </RadioGroup>
               </div>
+              
+              {mode === 'explain' && (
+                <div className="animate-in fade-in duration-300">
+                    <Label htmlFor="language-select" className="font-headline text-base mb-2 block">
+                        Language
+                    </Label>
+                    <Select value={language} onValueChange={setLanguage}>
+                        <SelectTrigger id="language-select" className="w-[180px]">
+                            <SelectValue placeholder="Select language" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {languages.map(lang => (
+                                <SelectItem key={lang.value} value={lang.value}>{lang.label}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
+              )}
 
               <div className="relative">
                 <Label htmlFor="input-area" className="font-headline text-base mb-2 block">

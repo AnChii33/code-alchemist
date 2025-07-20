@@ -14,6 +14,7 @@ import {z} from 'genkit';
 
 const ExplainCodeInputSchema = z.object({
   code: z.string().describe('The code to be explained.'),
+  language: z.string().optional().describe('The programming language of the code.'),
 });
 
 export type ExplainCodeInput = z.infer<typeof ExplainCodeInputSchema>;
@@ -32,7 +33,7 @@ const prompt = ai.definePrompt({
   name: 'explainCodePrompt',
   input: {schema: ExplainCodeInputSchema},
   output: {schema: ExplainCodeOutputSchema},
-  prompt: `You are an expert software developer. Explain the following code in a clear and concise manner, describing its functionality, logic, and purpose.  Make sure to use bullet points where appropriate to clearly convey the information.\n\nCode:\n\n{{code}}`,
+  prompt: `You are an expert software developer. Explain the following {{#if language}}{{language}}{{else}}code{{/if}} in a clear and concise manner, describing its functionality, logic, and purpose. Make sure to use bullet points where appropriate to clearly convey the information.\n\nCode:\n\n{{code}}`,
 });
 
 const explainCodeFlow = ai.defineFlow(
