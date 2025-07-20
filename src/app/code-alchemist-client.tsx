@@ -21,19 +21,19 @@ type Mode = "explain" | "approach";
 type AIResponse = ExplainCodeOutput | SuggestProblemApproachesOutput | null;
 
 const languages = [
-  { value: "javascript", label: "JavaScript" },
-  { value: "python", label: "Python" },
-  { value: "java", label: "Java" },
-  { value: "c", label: "C" },
-  { value: "cpp", label: "C++" },
-  { value: "csharp", label: "C#" },
-  { value: "typescript", label: "TypeScript" },
-  { value: "go", label: "Go" },
-  { value: "rust", label: "Rust" },
-  { value: "swift", label: "Swift" },
-  { value: "kotlin", label: "Kotlin" },
-  { value: "php", label: "PHP" },
-  { value: "other", label: "Other" },
+  { value: "javascript", label: "JavaScript", placeholder: `function helloWorld() {\n  console.log("Hello, World!");\n}` },
+  { value: "python", label: "Python", placeholder: `def hello_world():\n  print("Hello, World!")` },
+  { value: "java", label: "Java", placeholder: `public class HelloWorld {\n  public static void main(String[] args) {\n    System.out.println("Hello, World!");\n  }\n}` },
+  { value: "c", label: "C", placeholder: `#include <stdio.h>\n\nint main() {\n  printf("Hello, World!\\n");\n  return 0;\n}` },
+  { value: "cpp", label: "C++", placeholder: `#include <iostream>\n\nint main() {\n  std::cout << "Hello, World!" << std::endl;\n  return 0;\n}` },
+  { value: "csharp", label: "C#", placeholder: `using System;\n\nclass Program {\n  static void Main() {\n    Console.WriteLine("Hello, World!");\n  }\n}` },
+  { value: "typescript", label: "TypeScript", placeholder: `function helloWorld(): void {\n  console.log("Hello, World!");\n}` },
+  { value: "go", label: "Go", placeholder: `package main\n\nimport "fmt"\n\nfunc main() {\n  fmt.Println("Hello, World!")\n}` },
+  { value: "rust", label: "Rust", placeholder: `fn main() {\n  println!("Hello, World!");\n}` },
+  { value: "swift", label: "Swift", placeholder: `import Swift\n\nprint("Hello, World!")` },
+  { value: "kotlin", label: "Kotlin", placeholder: `fun main() {\n  println("Hello, World!")\n}` },
+  { value: "php", label: "PHP", placeholder: `<?php\n\necho "Hello, World!";` },
+  { value: "other", label: "Other", placeholder: `// Your code snippet here` },
 ];
 
 export function CodeAlchemistClient() {
@@ -53,6 +53,15 @@ export function CodeAlchemistClient() {
   const handleInputChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
     setInputValue(e.target.value);
   };
+
+  const handleLanguageChange = (newLanguage: string) => {
+    setLanguage(newLanguage);
+    const newPlaceholder = languages.find(l => l.value === newLanguage)?.placeholder || "";
+    // If user hasn't typed anything, update the input value to the new placeholder
+    if (inputValue.trim() === "" || languages.some(l => l.placeholder === inputValue)) {
+      setInputValue("");
+    }
+  }
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -94,6 +103,21 @@ export function CodeAlchemistClient() {
     }
   };
 
+  const formatExplanation = (explanation: string) => {
+    const sections = explanation.split('\n\n');
+    return sections.map((section, index) => {
+      if (section.startsWith('* ')) {
+        const listItems = section.split('\n').map(item => item.replace(/^\* /, '')).filter(Boolean);
+        return (
+          <ul key={index} className="list-disc pl-5 space-y-1">
+            {listItems.map((item, itemIndex) => <li key={itemIndex}>{item}</li>)}
+          </ul>
+        );
+      }
+      return <p key={index}>{section}</p>;
+    });
+  };
+
   const renderResponse = () => {
     if (!response) return null;
 
@@ -106,8 +130,8 @@ export function CodeAlchemistClient() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4 text-base font-body text-foreground/90 whitespace-pre-wrap">
-              {response.explanation}
+            <div className="space-y-4 text-base font-body text-foreground/90">
+              {formatExplanation(response.explanation)}
             </div>
           </CardContent>
         </Card>
@@ -140,6 +164,11 @@ export function CodeAlchemistClient() {
 
     return null;
   };
+
+  const placeholderText = mode === 'explain' 
+    ? languages.find(l => l.value === language)?.placeholder
+    : "e.g., How to sort an array of objects by a specific property in JavaScript?";
+
 
   return (
     <div className="min-h-screen w-full bg-background flex items-center justify-center p-4 selection:bg-primary/20">
@@ -182,7 +211,7 @@ export function CodeAlchemistClient() {
                     <Label htmlFor="language-select" className="font-headline text-base mb-2 block">
                         Language
                     </Label>
-                    <Select value={language} onValueChange={setLanguage}>
+                    <Select value={language} onValueChange={handleLanguageChange}>
                         <SelectTrigger id="language-select" className="w-[180px]">
                             <SelectValue placeholder="Select language" />
                         </SelectTrigger>
@@ -201,7 +230,7 @@ export function CodeAlchemistClient() {
                 </Label>
                 <Textarea
                   id="input-area"
-                  placeholder={mode === 'explain' ? `function helloWorld() {\n  console.log("Hello, World!");\n}` : "e.g., How to sort an array of objects by a specific property in JavaScript?"}
+                  placeholder={placeholderText}
                   value={inputValue}
                   onChange={handleInputChange}
                   className="min-h-[200px] font-code text-sm"
@@ -231,3 +260,5 @@ export function CodeAlchemistClient() {
     </div>
   );
 }
+
+    
