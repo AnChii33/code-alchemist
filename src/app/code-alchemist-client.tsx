@@ -86,8 +86,11 @@ export function CodeAlchemistClient() {
 
   const handleLanguageChange = (newLanguage: string) => {
     setLanguage(newLanguage);
-    const newPlaceholder = languages.find(l => l.value === newLanguage)?.placeholder || "";
-    // If user hasn't typed anything, update the input value to the new placeholder
+    const selectedLanguage = languages.find(l => l.value === newLanguage);
+    const newPlaceholder = selectedLanguage?.placeholder || "";
+    // If user hasn't typed anything, or the current value is a placeholder, do nothing.
+    // The placeholder in the textarea will update automatically.
+    // If they have typed, we leave their text.
     if (inputValue.trim() === "" || languages.some(l => l.placeholder === inputValue)) {
       setInputValue("");
     }
@@ -134,7 +137,14 @@ export function CodeAlchemistClient() {
   };
 
   const formatText = (text: string) => {
-    const blocks = text.split(/(\n\n+|\n```[\s\S]*?```\n)/);
+    // Process text for bold, italics, and inline code
+    const processLine = (line: string) =>
+        line
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.*?)\*/g, '<em>$1</em>')
+        .replace(/`(.*?)`/g, '<code class="font-code bg-muted px-1.5 py-0.5 rounded-md">$1</code>');
+
+    const blocks = text.split(/(\n\n+|\n```[\s\S]*?```\n)/g);
     const elements: JSX.Element[] = [];
 
     let inList: 'ol' | 'ul' | null = null;
@@ -144,7 +154,7 @@ export function CodeAlchemistClient() {
         if (listItems.length > 0 && inList) {
             const ListComponent = inList;
             elements.push(
-                <ListComponent key={`list-${elements.length}`} className={`${inList === 'ol' ? 'list-decimal' : 'list-disc'} pl-6 space-y-1 my-4`}>
+                <ListComponent key={`list-${elements.length}`} className={`${inList === 'ol' ? 'list-decimal' : 'list-disc'} pl-6 space-y-2 my-4`}>
                     {listItems.map((item, index) => (
                         <li key={index} dangerouslySetInnerHTML={{ __html: item }} />
                     ))}
@@ -157,7 +167,7 @@ export function CodeAlchemistClient() {
 
 
     blocks.forEach((block, index) => {
-        if (!block.trim()) return;
+        if (!block?.trim()) return;
 
         // Code blocks
         if (block.startsWith("\n```") && block.endsWith("```\n")) {
@@ -177,11 +187,6 @@ export function CodeAlchemistClient() {
         lines.forEach(line => {
             const olMatch = line.match(/^\s*\d+\.\s+(.*)/);
             const ulMatch = line.match(/^\s*[-\*]\s+(.*)/);
-            
-            const processLine = (text: string) => text
-                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-                .replace(/\*(.*?)\*/g, '<em>$1</em>')
-                .replace(/`(.*?)`/g, '<code class="font-code bg-muted px-1.5 py-0.5 rounded-md">$1</code>');
 
             if (olMatch) {
                 if (inList !== 'ol') {
@@ -206,9 +211,9 @@ export function CodeAlchemistClient() {
         });
     });
 
-    flushList();
+    flushList(); // Make sure to flush any remaining list items
     return elements;
-};
+  };
 
 
   const renderResponse = () => {
@@ -232,6 +237,24 @@ export function CodeAlchemistClient() {
     }
 
     if (mode === "approach" && "approaches" in response && response.approaches.length > 0) {
+      // Don't render if the only approach is "Out of Scope"
+      if (response.approaches.length === 1 && response.approaches[0].approachName === "Out of Scope") {
+         return (
+            <Card className="mt-6 bg-background/50 shadow-inner">
+              <CardHeader>
+                <CardTitle className="font-headline text-xl flex items-center gap-2">
+                  <Lightbulb className="w-5 h-5" /> Out of Scope
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4 text-base font-body text-foreground/90 prose prose-sm dark:prose-invert max-w-none">
+                  {formatText(response.approaches[0].explanation)}
+                </div>
+              </CardContent>
+            </Card>
+          );
+      }
+        
       return (
         <Card className="mt-6 bg-background/50 shadow-inner">
           <CardHeader>
