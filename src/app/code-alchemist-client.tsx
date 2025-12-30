@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
-import { Code, Lightbulb, Loader2 } from "lucide-react";
+import { Code, Lightbulb, Loader2, Sun, Moon } from "lucide-react";
+import { useTheme } from "next-themes";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -12,6 +13,8 @@ import { Label } from "@/components/ui/label";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useToast } from "@/hooks/use-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+
 
 import { explainCode, type ExplainCodeOutput } from "@/ai/flows/explain-code";
 import { suggestProblemApproaches, type SuggestProblemApproachesOutput } from "@/ai/flows/suggest-problem-approaches";
@@ -35,6 +38,33 @@ const languages = [
   { value: "php", label: "PHP", placeholder: `<?php\n\necho "Hello, World!";` },
   { value: "other", label: "Other", placeholder: `// Your code snippet here` },
 ];
+
+function ThemeToggle() {
+    const { setTheme, theme } = useTheme();
+
+    return (
+        <TooltipProvider>
+            <Tooltip>
+                <TooltipTrigger asChild>
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+                        className="absolute top-4 right-4"
+                    >
+                        <Sun className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
+                        <Moon className="absolute h-[1.2rem] w-[1.2rem] rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+                        <span className="sr-only">Toggle theme</span>
+                    </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                    <p>Toggle theme</p>
+                </TooltipContent>
+            </Tooltip>
+        </TooltipProvider>
+    );
+}
+
 
 export function CodeAlchemistClient() {
   const [mode, setMode] = useState<Mode>("explain");
@@ -104,17 +134,54 @@ export function CodeAlchemistClient() {
   };
 
   const formatText = (text: string) => {
-    const blocks = text.split('\n\n');
-    return blocks.map((block, index) => {
-      // Handle bullet points
-      if (block.match(/^(\*|-)\s/)) {
-        const listItems = block.split('\n').map((item, i) => (
-          <li key={i} className="ml-5" dangerouslySetInnerHTML={{ __html: item.replace(/^(\*|-)\s/, '') }}></li>
-        ));
-        return <ul key={index} className="list-disc pl-5 space-y-1">{listItems}</ul>;
+    // Process code blocks first
+    const codeBlockRegex = /```(\w*)\n([\s\S]*?)```/g;
+    const parts = text.split(codeBlockRegex);
+
+    return parts.map((part, index) => {
+      if (index % 3 === 2) { // This is the code content
+        const lang = parts[index - 1]; // This is the language
+        return (
+          <pre key={index} className="bg-muted p-4 rounded-md my-4 overflow-x-auto">
+            <code className={`font-code text-sm ${lang ? `language-${lang}`: ''}`}>{part}</code>
+          </pre>
+        );
       }
-      // Handle paragraphs
-      return <p key={index} dangerouslySetInnerHTML={{ __html: block }}></p>;
+
+      if (index % 3 === 0) {
+        let processedPart = part
+          // Bold
+          .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+          // Italic
+          .replace(/\*(.*?)\*/g, '<em>$1</em>')
+          // Inline code
+          .replace(/`(.*?)`/g, '<code class="font-code bg-muted px-1.5 py-1 rounded-md">$1</code>');
+
+        const blocks = processedPart.split('\n').filter(b => b.trim() !== '');
+
+        return blocks.map((block, blockIndex) => {
+          // Unordered lists
+          if (block.match(/^\s*(\*|-)\s/)) {
+            return (
+              <ul key={`${index}-${blockIndex}`} className="list-disc pl-5 space-y-1 my-2">
+                <li dangerouslySetInnerHTML={{ __html: block.replace(/^\s*(\*|-)\s/, '') }}></li>
+              </ul>
+            );
+          }
+          // Ordered lists
+          if (block.match(/^\s*\d+\.\s/)) {
+            return (
+              <ol key={`${index}-${blockIndex}`} className="list-decimal pl-5 space-y-1 my-2">
+                <li dangerouslySetInnerHTML={{ __html: block.replace(/^\s*\d+\.\s/, '') }}></li>
+              </ol>
+            );
+          }
+          // Paragraphs
+          return <p key={`${index}-${blockIndex}`} dangerouslySetInnerHTML={{ __html: block }} className="my-2"></p>;
+        });
+      }
+
+      return null;
     });
   };
 
@@ -130,7 +197,7 @@ export function CodeAlchemistClient() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4 text-base font-body text-foreground/90">
+            <div className="space-y-4 text-base font-body text-foreground/90 prose prose-sm dark:prose-invert max-w-none">
               {formatText(response.explanation)}
             </div>
           </CardContent>
@@ -151,7 +218,7 @@ export function CodeAlchemistClient() {
               {response.approaches.map((approach, index) => (
                 <AccordionItem value={`item-${index}`} key={index}>
                   <AccordionTrigger className="font-headline text-lg text-left hover:no-underline">{approach.approachName}</AccordionTrigger>
-                  <AccordionContent className="text-base font-body text-foreground/90 prose dark:prose-invert">
+                  <AccordionContent className="text-base font-body text-foreground/90 prose prose-sm dark:prose-invert max-w-none">
                      <div className="space-y-4">{formatText(approach.explanation)}</div>
                   </AccordionContent>
                 </AccordionItem>
@@ -172,7 +239,8 @@ export function CodeAlchemistClient() {
 
   return (
     <div className="min-h-screen w-full bg-background flex items-center justify-center p-4 selection:bg-primary/20">
-      <Card className="w-full max-w-3xl shadow-2xl shadow-primary/10 border-primary/20">
+      <Card className="w-full max-w-3xl shadow-2xl shadow-primary/10 border-primary/20 relative">
+        <ThemeToggle />
         <CardHeader className="text-center">
           <div className="flex justify-center items-center gap-4">
              <svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" className="text-primary">

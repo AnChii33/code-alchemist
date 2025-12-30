@@ -28,7 +28,7 @@ const SuggestProblemApproachesOutputSchema = z.object({
       approachName: z.string().describe('The name of the suggested approach.'),
       explanation: z
         .string()
-        .describe('A brief explanation of the suggested approach.'),
+        .describe('A brief explanation of the suggested approach, or a message indicating the request is out of scope.'),
     })
   ).describe('An array of suggested approaches to solve the problem.'),
 });
@@ -47,7 +47,14 @@ const prompt = ai.definePrompt({
   name: 'suggestProblemApproachesPrompt',
   input: {schema: SuggestProblemApproachesInputSchema},
   output: {schema: SuggestProblemApproachesOutputSchema},
-  prompt: `You are an expert software engineer. Given a description of a programming problem, you will suggest multiple distinct approaches to solve it. Provide a brief explanation for each approach.\n\nProblem Description: {{{problemDescription}}}`,
+  prompt: `You are an expert software engineer. Your task is to suggest multiple distinct approaches to solve a given programming problem.
+
+You MUST ONLY respond to programming-related problems. If the user asks a question that is not about a programming problem, you MUST return a single approach with the \`approachName\` "Out of Scope" and the \`explanation\` "I can only help with programming-related problems. Please describe a problem you'd like to solve."
+
+For valid programming problems, provide a brief explanation for each approach using markdown for formatting (bold, lists, etc.).
+
+Problem Description:
+'''{{{problemDescription}}}'''`,
 });
 
 const suggestProblemApproachesFlow = ai.defineFlow(

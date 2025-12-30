@@ -14,21 +14,21 @@ body {
     --card-foreground: 45 15% 15%;
     --popover: 45 100% 100%;
     --popover-foreground: 45 15% 15%;
-    --primary: 350 80% 70%;
-    --primary-foreground: 350 80% 98%;
-    --secondary: 210 70% 95%;
-    --secondary-foreground: 210 70% 15%;
-    --muted: 210 70% 95%;
+    --primary: 45 80% 60%; /* Pastel Yellow */
+    --primary-foreground: 45 80% 10%;
+    --secondary: 10 80% 96%;
+    --secondary-foreground: 10 80% 10%;
+    --muted: 10 80% 96%;
     --muted-foreground: 45 15% 45%;
-    --accent: 120 70% 80%;
-    --accent-foreground: 120 70% 15%;
+    --accent: 340 80% 70%; /* Pastel Red/Rose */
+    --accent-foreground: 340 80% 10%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
     --border: 45 20% 88%;
     --input: 45 20% 90%;
-    --ring: 350 80% 70%;
-    --chart-1: 12 76% 61%;
-    --chart-2: 173 58% 39%;
+    --ring: 45 80% 60%;
+    --chart-1: 120 70% 80%; /* Pastel Green */
+    --chart-2: 210 70% 80%; /* Pastel Blue */
     --chart-3: 197 37% 24%;
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
@@ -43,27 +43,27 @@ body {
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
   .dark {
-    --background: 210 20% 10%;
+    --background: 220 20% 12%;
     --foreground: 45 100% 96%;
-    --card: 210 20% 12%;
+    --card: 220 20% 14%;
     --card-foreground: 45 100% 96%;
-    --popover: 210 20% 10%;
+    --popover: 220 20% 10%;
     --popover-foreground: 45 100% 96%;
-    --primary: 350 80% 70%;
-    --primary-foreground: 210 20% 10%;
-    --secondary: 210 20% 20%;
+    --primary: 45 70% 55%; /* Dark Pastel Yellow */
+    --primary-foreground: 45 70% 5%;
+    --secondary: 10 20% 20%;
     --secondary-foreground: 45 100% 96%;
-    --muted: 210 20% 20%;
-    --muted-foreground: 45 100% 60%;
-    --accent: 120 70% 80%;
-    --accent-foreground: 120 70% 10%;
+    --muted: 220 20% 20%;
+    --muted-foreground: 45 100% 70%;
+    --accent: 340 70% 60%; /* Dark Pastel Red/Rose */
+    --accent-foreground: 340 70% 10%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
-    --border: 210 20% 20%;
-    --input: 210 20% 20%;
-    --ring: 350 80% 70%;
-    --chart-1: 220 70% 50%;
-    --chart-2: 160 60% 45%;
+    --border: 220 20% 25%;
+    --input: 220 20% 25%;
+    --ring: 45 70% 55%;
+    --chart-1: 120 60% 45%; /* Dark Pastel Green */
+    --chart-2: 210 60% 45%; /* Dark Pastel Blue */
     --chart-3: 30 80% 55%;
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%;

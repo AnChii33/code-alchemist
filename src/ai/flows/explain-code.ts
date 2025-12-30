@@ -20,7 +20,7 @@ const ExplainCodeInputSchema = z.object({
 export type ExplainCodeInput = z.infer<typeof ExplainCodeInputSchema>;
 
 const ExplainCodeOutputSchema = z.object({
-  explanation: z.string().describe('A clear and concise explanation of the code.'),
+  explanation: z.string().describe('A clear and concise explanation of the code, or a message indicating the request is out of scope.'),
 });
 
 export type ExplainCodeOutput = z.infer<typeof ExplainCodeOutputSchema>;
@@ -33,7 +33,14 @@ const prompt = ai.definePrompt({
   name: 'explainCodePrompt',
   input: {schema: ExplainCodeInputSchema},
   output: {schema: ExplainCodeOutputSchema},
-  prompt: `You are an expert software developer. Explain the following {{#if language}}{{language}}{{else}}code{{/if}} in a clear and concise manner, describing its functionality, logic, and purpose. Make sure to use bullet points where appropriate to clearly convey the information.\n\nCode:\n\n{{code}}`,
+  prompt: `You are an expert software developer. Your task is to explain a piece of code.
+
+You MUST ONLY respond to requests related to explaining code. If the user provides something that is not code or asks a question unrelated to code explanation, you MUST respond with the following message: "I can only help with questions related to code. Please provide a code snippet for explanation."
+
+Explain the following {{#if language}}{{language}}{{else}}code{{/if}} in a clear and concise manner, describing its functionality, logic, and purpose. Use markdown for formatting, including bullet points, bolding, and code blocks where appropriate.
+
+Code:
+'''{{code}}'''`,
 });
 
 const explainCodeFlow = ai.defineFlow(
