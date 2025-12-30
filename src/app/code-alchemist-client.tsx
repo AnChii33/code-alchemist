@@ -172,47 +172,40 @@ export function CodeAlchemistClient() {
         listItems.push(ulMatch[2]);
       } else {
         flushList();
-        if (line.trim() !== '') {
-            // Process code blocks first
-            const codeBlockRegex = /```(\w*)\n([\s\S]*?)```/g;
-            let lastIndex = 0;
-            const segments = [];
-            let match;
+        
+        let remainingLine = line;
+        
+        // Handle code blocks
+        const codeBlockRegex = /```(\w*)\n([\s\S]*?)```/g;
+        let lastIndex = 0;
+        let match;
+        
+        while ((match = codeBlockRegex.exec(remainingLine)) !== null) {
+          // Text before code block
+          if (match.index > lastIndex) {
+            elements.push(<div key={`text-${elements.length}`} dangerouslySetInnerHTML={{ __html: remainingLine.substring(lastIndex, match.index).replace(/\n/g, '<br/>') }} />);
+          }
+          
+          // Code block
+          elements.push(
+            <pre key={`code-${elements.length}`} className="bg-muted p-4 rounded-md my-4 overflow-x-auto">
+              <code className={`font-code text-sm ${match[1] ? `language-${match[1]}`: ''}`}>{match[2]}</code>
+            </pre>
+          );
+          
+          lastIndex = match.index + match[0].length;
+        }
+
+        // Text after the last code block
+        if (lastIndex < remainingLine.length) {
+            let content = remainingLine.substring(lastIndex)
+            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\*(.*?)\*/g, '<em>$1</em>')
+            .replace(/`(.*?)`/g, '<code class="font-code bg-muted px-1.5 py-1 rounded-md">$1</code>');
             
-            let processedLine = line;
-
-            // Run through code blocks
-            while ((match = codeBlockRegex.exec(processedLine)) !== null) {
-              if (match.index > lastIndex) {
-                segments.push({ type: 'text', content: processedLine.substring(lastIndex, match.index) });
-              }
-              segments.push({ type: 'code', content: match[2], lang: match[1] });
-              lastIndex = match.index + match[0].length;
+            if(content.trim()) {
+                elements.push(<p key={`p-${elements.length}`} dangerouslySetInnerHTML={{ __html: content }} className="my-2"></p>);
             }
-            if (lastIndex < processedLine.length) {
-              segments.push({ type: 'text', content: processedLine.substring(lastIndex) });
-            }
-
-            // process remaining text
-            const finalElements = segments.map((segment, index) => {
-                if (segment.type === 'code') {
-                    return (
-                        <pre key={`code-${elements.length}-${index}`} className="bg-muted p-4 rounded-md my-4 overflow-x-auto">
-                            <code className={`font-code text-sm ${segment.lang ? `language-${segment.lang}`: ''}`}>{segment.content}</code>
-                        </pre>
-                    )
-                }
-                
-                let content = segment.content
-                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-                    .replace(/\*(.*?)\*/g, '<em>$1</em>')
-                    .replace(/`(.*?)`/g, '<code class="font-code bg-muted px-1.5 py-1 rounded-md">$1</code>');
-                
-                return <p key={`p-${elements.length}-${index}`} dangerouslySetInnerHTML={{ __html: content }} className="my-2"></p>;
-            });
-
-            elements.push(...finalElements);
-
         }
       }
     }
