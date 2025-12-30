@@ -134,55 +134,91 @@ export function CodeAlchemistClient() {
   };
 
   const formatText = (text: string) => {
-    // Process code blocks first
-    const codeBlockRegex = /```(\w*)\n([\s\S]*?)```/g;
-    const parts = text.split(codeBlockRegex);
-
-    return parts.map((part, index) => {
-      if (index % 3 === 2) { // This is the code content
-        const lang = parts[index - 1]; // This is the language
-        return (
-          <pre key={index} className="bg-muted p-4 rounded-md my-4 overflow-x-auto">
-            <code className={`font-code text-sm ${lang ? `language-${lang}`: ''}`}>{part}</code>
-          </pre>
+    const lines = text.split('\n');
+    const elements = [];
+    let listType: 'ol' | 'ul' | null = null;
+    let listItems: string[] = [];
+  
+    const flushList = () => {
+      if (listItems.length > 0) {
+        const ListComponent = listType === 'ol' ? 'ol' : 'ul';
+        elements.push(
+          <ListComponent key={`list-${elements.length}`} className={`${listType === 'ol' ? 'list-decimal' : 'list-disc'} pl-5 space-y-1 my-2`}>
+            {listItems.map((item, index) => (
+              <li key={index} dangerouslySetInnerHTML={{ __html: item }} />
+            ))}
+          </ListComponent>
         );
+        listItems = [];
       }
+      listType = null;
+    };
+  
+    for (const line of lines) {
+      const olMatch = line.match(/^\s*\d+\.\s(.*)/);
+      const ulMatch = line.match(/^\s*(\*|-)\s(.*)/);
+  
+      if (olMatch) {
+        if (listType !== 'ol') {
+          flushList();
+          listType = 'ol';
+        }
+        listItems.push(olMatch[1]);
+      } else if (ulMatch) {
+        if (listType !== 'ul') {
+          flushList();
+          listType = 'ul';
+        }
+        listItems.push(ulMatch[2]);
+      } else {
+        flushList();
+        if (line.trim() !== '') {
+            // Process code blocks first
+            const codeBlockRegex = /```(\w*)\n([\s\S]*?)```/g;
+            let lastIndex = 0;
+            const segments = [];
+            let match;
+            
+            let processedLine = line;
 
-      if (index % 3 === 0) {
-        let processedPart = part
-          // Bold
-          .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-          // Italic
-          .replace(/\*(.*?)\*/g, '<em>$1</em>')
-          // Inline code
-          .replace(/`(.*?)`/g, '<code class="font-code bg-muted px-1.5 py-1 rounded-md">$1</code>');
+            // Run through code blocks
+            while ((match = codeBlockRegex.exec(processedLine)) !== null) {
+              if (match.index > lastIndex) {
+                segments.push({ type: 'text', content: processedLine.substring(lastIndex, match.index) });
+              }
+              segments.push({ type: 'code', content: match[2], lang: match[1] });
+              lastIndex = match.index + match[0].length;
+            }
+            if (lastIndex < processedLine.length) {
+              segments.push({ type: 'text', content: processedLine.substring(lastIndex) });
+            }
 
-        const blocks = processedPart.split('\n').filter(b => b.trim() !== '');
+            // process remaining text
+            const finalElements = segments.map((segment, index) => {
+                if (segment.type === 'code') {
+                    return (
+                        <pre key={`code-${elements.length}-${index}`} className="bg-muted p-4 rounded-md my-4 overflow-x-auto">
+                            <code className={`font-code text-sm ${segment.lang ? `language-${segment.lang}`: ''}`}>{segment.content}</code>
+                        </pre>
+                    )
+                }
+                
+                let content = segment.content
+                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                    .replace(/`(.*?)`/g, '<code class="font-code bg-muted px-1.5 py-1 rounded-md">$1</code>');
+                
+                return <p key={`p-${elements.length}-${index}`} dangerouslySetInnerHTML={{ __html: content }} className="my-2"></p>;
+            });
 
-        return blocks.map((block, blockIndex) => {
-          // Unordered lists
-          if (block.match(/^\s*(\*|-)\s/)) {
-            return (
-              <ul key={`${index}-${blockIndex}`} className="list-disc pl-5 space-y-1 my-2">
-                <li dangerouslySetInnerHTML={{ __html: block.replace(/^\s*(\*|-)\s/, '') }}></li>
-              </ul>
-            );
-          }
-          // Ordered lists
-          if (block.match(/^\s*\d+\.\s/)) {
-            return (
-              <ol key={`${index}-${blockIndex}`} className="list-decimal pl-5 space-y-1 my-2">
-                <li dangerouslySetInnerHTML={{ __html: block.replace(/^\s*\d+\.\s/, '') }}></li>
-              </ol>
-            );
-          }
-          // Paragraphs
-          return <p key={`${index}-${blockIndex}`} dangerouslySetInnerHTML={{ __html: block }} className="my-2"></p>;
-        });
+            elements.push(...finalElements);
+
+        }
       }
-
-      return null;
-    });
+    }
+  
+    flushList(); // Add any remaining list
+    return elements;
   };
 
   const renderResponse = () => {
