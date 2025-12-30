@@ -103,18 +103,18 @@ export function CodeAlchemistClient() {
     }
   };
 
-  const formatExplanation = (explanation: string) => {
-    const sections = explanation.split('\n\n');
-    return sections.map((section, index) => {
-      if (section.startsWith('* ')) {
-        const listItems = section.split('\n').map(item => item.replace(/^\* /, '')).filter(Boolean);
-        return (
-          <ul key={index} className="list-disc pl-5 space-y-1">
-            {listItems.map((item, itemIndex) => <li key={itemIndex}>{item}</li>)}
-          </ul>
-        );
+  const formatText = (text: string) => {
+    const blocks = text.split('\n\n');
+    return blocks.map((block, index) => {
+      // Handle bullet points
+      if (block.match(/^(\*|-)\s/)) {
+        const listItems = block.split('\n').map((item, i) => (
+          <li key={i} className="ml-5" dangerouslySetInnerHTML={{ __html: item.replace(/^(\*|-)\s/, '') }}></li>
+        ));
+        return <ul key={index} className="list-disc pl-5 space-y-1">{listItems}</ul>;
       }
-      return <p key={index}>{section}</p>;
+      // Handle paragraphs
+      return <p key={index} dangerouslySetInnerHTML={{ __html: block }}></p>;
     });
   };
 
@@ -131,7 +131,7 @@ export function CodeAlchemistClient() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4 text-base font-body text-foreground/90">
-              {formatExplanation(response.explanation)}
+              {formatText(response.explanation)}
             </div>
           </CardContent>
         </Card>
@@ -151,8 +151,8 @@ export function CodeAlchemistClient() {
               {response.approaches.map((approach, index) => (
                 <AccordionItem value={`item-${index}`} key={index}>
                   <AccordionTrigger className="font-headline text-lg text-left hover:no-underline">{approach.approachName}</AccordionTrigger>
-                  <AccordionContent className="text-base font-body text-foreground/90 whitespace-pre-wrap">
-                    {approach.explanation}
+                  <AccordionContent className="text-base font-body text-foreground/90 prose dark:prose-invert">
+                     <div className="space-y-4">{formatText(approach.explanation)}</div>
                   </AccordionContent>
                 </AccordionItem>
               ))}
@@ -183,13 +183,13 @@ export function CodeAlchemistClient() {
             </svg>
             <CardTitle className="font-headline text-5xl tracking-tighter">Code Alchemist</CardTitle>
           </div>
-          <CardDescription className="font-body text-lg text-foreground/70 pt-2">Your AI-powered coding assistant</CardDescription>
+          <CardDescription className="font-body text-lg text-foreground/70 pt-2">Your AI-powered expert for code and problem-solving</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="transition-all duration-300">
             <div className="space-y-6">
               <div>
-                <Label className="font-headline text-base mb-3 block">Choose a mode:</Label>
+                <Label className="font-headline text-base mb-3 block">Choose your goal:</Label>
                 <RadioGroup
                   value={mode}
                   onValueChange={(value: Mode) => handleModeChange(value)}
@@ -260,5 +260,3 @@ export function CodeAlchemistClient() {
     </div>
   );
 }
-
-    
