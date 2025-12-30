@@ -49,7 +49,9 @@ const prompt = ai.definePrompt({
   output: {schema: SuggestProblemApproachesOutputSchema},
   prompt: `You are an expert software engineer. Your task is to suggest multiple distinct approaches to solve a given programming problem.
 
-You MUST ONLY respond to programming-related problems. If the user asks a question that is not about a programming problem, you MUST return a single approach with the \`approachName\` "Out of Scope" and the \`explanation\` "I can only help with programming-related problems. Please describe a problem you'd like to solve."
+IMPORTANT: You have two modes of response.
+1. If the user provides a valid programming-related problem, you MUST provide one or more helpful, distinct approaches to solve it.
+2. If the user asks a question that is NOT a programming problem, you MUST return ONLY a single approach in the array. This single approach object must have the \`approachName\` set to "Out of Scope" and the \`explanation\` set to "I can only help with programming-related problems. Please describe a problem you'd like to solve." Do not provide any other approaches in this case.
 
 For valid programming problems, provide a brief explanation for each approach using markdown for formatting (bold, lists, etc.).
 

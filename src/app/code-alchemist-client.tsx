@@ -134,85 +134,82 @@ export function CodeAlchemistClient() {
   };
 
   const formatText = (text: string) => {
-    const lines = text.split('\n');
-    const elements = [];
-    let listType: 'ol' | 'ul' | null = null;
-    let listItems: string[] = [];
-  
-    const flushList = () => {
-      if (listItems.length > 0) {
-        const ListComponent = listType === 'ol' ? 'ol' : 'ul';
-        elements.push(
-          <ListComponent key={`list-${elements.length}`} className={`${listType === 'ol' ? 'list-decimal' : 'list-disc'} pl-5 space-y-1 my-2`}>
-            {listItems.map((item, index) => (
-              <li key={index} dangerouslySetInnerHTML={{ __html: item }} />
-            ))}
-          </ListComponent>
-        );
-        listItems = [];
-      }
-      listType = null;
-    };
-  
-    for (const line of lines) {
-      const olMatch = line.match(/^\s*\d+\.\s(.*)/);
-      const ulMatch = line.match(/^\s*(\*|-)\s(.*)/);
-  
-      if (olMatch) {
-        if (listType !== 'ol') {
-          flushList();
-          listType = 'ol';
-        }
-        listItems.push(olMatch[1]);
-      } else if (ulMatch) {
-        if (listType !== 'ul') {
-          flushList();
-          listType = 'ul';
-        }
-        listItems.push(ulMatch[2]);
-      } else {
-        flushList();
-        
-        let remainingLine = line;
-        
-        // Handle code blocks
-        const codeBlockRegex = /```(\w*)\n([\s\S]*?)```/g;
-        let lastIndex = 0;
-        let match;
-        
-        while ((match = codeBlockRegex.exec(remainingLine)) !== null) {
-          // Text before code block
-          if (match.index > lastIndex) {
-            elements.push(<div key={`text-${elements.length}`} dangerouslySetInnerHTML={{ __html: remainingLine.substring(lastIndex, match.index).replace(/\n/g, '<br/>') }} />);
-          }
-          
-          // Code block
-          elements.push(
-            <pre key={`code-${elements.length}`} className="bg-muted p-4 rounded-md my-4 overflow-x-auto">
-              <code className={`font-code text-sm ${match[1] ? `language-${match[1]}`: ''}`}>{match[2]}</code>
-            </pre>
-          );
-          
-          lastIndex = match.index + match[0].length;
-        }
+    const blocks = text.split(/(\n\n+|\n```[\s\S]*?```\n)/);
+    const elements: JSX.Element[] = [];
 
-        // Text after the last code block
-        if (lastIndex < remainingLine.length) {
-            let content = remainingLine.substring(lastIndex)
-            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-            .replace(/\*(.*?)\*/g, '<em>$1</em>')
-            .replace(/`(.*?)`/g, '<code class="font-code bg-muted px-1.5 py-1 rounded-md">$1</code>');
-            
-            if(content.trim()) {
-                elements.push(<p key={`p-${elements.length}`} dangerouslySetInnerHTML={{ __html: content }} className="my-2"></p>);
-            }
+    let inList: 'ol' | 'ul' | null = null;
+    let listItems: string[] = [];
+
+    const flushList = () => {
+        if (listItems.length > 0 && inList) {
+            const ListComponent = inList;
+            elements.push(
+                <ListComponent key={`list-${elements.length}`} className={`${inList === 'ol' ? 'list-decimal' : 'list-disc'} pl-6 space-y-1 my-4`}>
+                    {listItems.map((item, index) => (
+                        <li key={index} dangerouslySetInnerHTML={{ __html: item }} />
+                    ))}
+                </ListComponent>
+            );
         }
-      }
-    }
-  
-    flushList(); // Add any remaining list
+        listItems = [];
+        inList = null;
+    };
+
+
+    blocks.forEach((block, index) => {
+        if (!block.trim()) return;
+
+        // Code blocks
+        if (block.startsWith("\n```") && block.endsWith("```\n")) {
+            flushList();
+            const language = (block.match(/```(\w+)\n/)?.[1] || '').trim();
+            const code = block.replace(/```\w*\n/, '').replace(/\n```/, '');
+            elements.push(
+                <pre key={`code-block-${index}`} className="bg-muted p-4 rounded-md my-4 overflow-x-auto">
+                    <code className={`font-code text-sm ${language ? `language-${language}` : ''}`}>{code}</code>
+                </pre>
+            );
+            return;
+        }
+        
+        const lines = block.trim().split('\n');
+
+        lines.forEach(line => {
+            const olMatch = line.match(/^\s*\d+\.\s+(.*)/);
+            const ulMatch = line.match(/^\s*[-\*]\s+(.*)/);
+            
+            const processLine = (text: string) => text
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                .replace(/`(.*?)`/g, '<code class="font-code bg-muted px-1.5 py-0.5 rounded-md">$1</code>');
+
+            if (olMatch) {
+                if (inList !== 'ol') {
+                    flushList();
+                    inList = 'ol';
+                }
+                listItems.push(processLine(olMatch[1]));
+            } else if (ulMatch) {
+                if (inList !== 'ul') {
+                    flushList();
+                    inList = 'ul';
+                }
+                listItems.push(processLine(ulMatch[1]));
+            } else {
+                flushList();
+                if (line.trim()) {
+                    elements.push(
+                      <p key={`p-${index}-${elements.length}`} dangerouslySetInnerHTML={{ __html: processLine(line) }} className="my-2"></p>
+                    );
+                }
+            }
+        });
+    });
+
+    flushList();
     return elements;
-  };
+};
+
 
   const renderResponse = () => {
     if (!response) return null;
